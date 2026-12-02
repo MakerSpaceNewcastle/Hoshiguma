@@ -103,7 +103,7 @@ where
                         (self.on_telemetry)(format_influx_line(
                             format_args!(
                                 "{} value=\"{git_revision}\"",
-                                &self.telemetry_name_git_revision
+                                self.telemetry_name_git_revision
                             ),
                             None,
                         ));
@@ -115,7 +115,7 @@ where
                         (self.on_telemetry)(format_influx_line(
                             format_args!(
                                 "{} value=\"{boot_reason}\"",
-                                &self.telemetry_name_boot_reason
+                                self.telemetry_name_boot_reason
                             ),
                             None,
                         ));
@@ -125,7 +125,7 @@ where
                 (self.on_telemetry)(format_influx_line(
                     format_args!(
                         "{} value={}",
-                        &self.telemetry_name_uptime,
+                        self.telemetry_name_uptime,
                         info.uptime.as_millis(),
                     ),
                     None,
@@ -152,7 +152,7 @@ where
         (self.on_telemetry)(format_influx_line(
             format_args!(
                 "{} value={}",
-                &self.telemetry_name_up,
+                self.telemetry_name_up,
                 match new_severity {
                     Severity::Normal => 1,
                     _ => 0,

@@ -40,6 +40,8 @@ where
         self.desired_state.update(request)
     }
 
+    // FIXME
+    #[allow(clippy::result_unit_err)]
     pub async fn reconcile(&mut self) -> Result<Option<RespT>, ()> {
         if let Some(desired_state) = &*self.desired_state {
             match send_request(self.net_stack, self.device_ip, API_PORT, 1, desired_state).await {
