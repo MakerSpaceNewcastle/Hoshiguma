@@ -30,7 +30,7 @@ const TELEMETRY_PUBLISHERS: usize = NUM_LISTENERS + 1;
 pub(crate) static TELEMETRY_TX: PubSubChannel<
     CriticalSectionRawMutex,
     FormattedTelemetryDataPoint,
-    64,
+    128,
     1,
     TELEMETRY_PUBLISHERS,
 > = PubSubChannel::new();
