@@ -1,9 +1,9 @@
 use crate::{
     changed::ObservedValue,
     network::send_request,
-    telemetry::{FormatInfluxResult, format_influx_line},
+    telemetry::{FormatPrometheusResult, emit_prometheus_state_set, format_prometheus_line},
 };
-use core::{fmt::Write, marker::PhantomData, net::Ipv4Addr};
+use core::{marker::PhantomData, net::Ipv4Addr};
 use defmt::{info, warn};
 use embassy_net::Stack;
 use embassy_time::{Duration, Instant};
@@ -14,23 +14,20 @@ use hoshiguma_api::{
 };
 use serde::{Serialize, de::DeserializeOwned};
 
-type TelemetryMeasurementName = String<64>;
+type DeviceName = String<32>;
 
 pub struct RemoteDeviceHealthCheck<ReqT, RespT, SeverityFn, TelemFn>
 where
     SeverityFn: AsyncFnMut(Severity) -> (),
 {
     net_stack: Stack<'static>,
+    device_name: DeviceName,
     device_ip: Ipv4Addr,
 
     last_contact: Instant,
     severity: ObservedValue<Severity>,
     on_severity_changed: SeverityFn,
 
-    telemetry_name_git_revision: TelemetryMeasurementName,
-    telemetry_name_boot_reason: TelemetryMeasurementName,
-    telemetry_name_uptime: TelemetryMeasurementName,
-    telemetry_name_up: TelemetryMeasurementName,
     git_revision: ObservedValue<GitRevisionString>,
     boot_reason: ObservedValue<BootReason>,
     on_telemetry: TelemFn,
@@ -43,7 +40,7 @@ where
     ReqT: ExpectedResponse<Response = RespT> + Default + MessagePayload + Serialize,
     RespT: Into<SystemInformation> + MessagePayload + DeserializeOwned,
     SeverityFn: AsyncFnMut(Severity) -> (),
-    TelemFn: Fn(FormatInfluxResult<TELEMETRY_DATA_POINT_MAX_LEN>),
+    TelemFn: Fn(FormatPrometheusResult<TELEMETRY_DATA_POINT_MAX_LEN>),
 {
     pub fn new(
         net_stack: Stack<'static>,
@@ -52,36 +49,15 @@ where
         on_severity_changed: SeverityFn,
         on_telemetry: TelemFn,
     ) -> Self {
-        let mut telemetry_name_git_revision = String::new();
-        telemetry_name_git_revision
-            .write_fmt(format_args!("{device_name}_git_revision"))
-            .unwrap();
-
-        let mut telemetry_name_boot_reason = String::new();
-        telemetry_name_boot_reason
-            .write_fmt(format_args!("{device_name}_boot_reason"))
-            .unwrap();
-
-        let mut telemetry_name_uptime = String::new();
-        telemetry_name_uptime
-            .write_fmt(format_args!("{device_name}_uptime"))
-            .unwrap();
-
-        let mut telemetry_name_up = String::new();
-        telemetry_name_up
-            .write_fmt(format_args!("{device_name}_up"))
-            .unwrap();
+        let device_name = DeviceName::try_from(device_name).unwrap();
 
         Self {
             net_stack,
+            device_name,
             device_ip,
             last_contact: Instant::MIN,
             severity: ObservedValue::default(),
             on_severity_changed,
-            telemetry_name_git_revision,
-            telemetry_name_boot_reason,
-            telemetry_name_uptime,
-            telemetry_name_up,
             git_revision: ObservedValue::default(),
             boot_reason: ObservedValue::default(),
             on_telemetry,
@@ -100,10 +76,10 @@ where
                 // Send telemetry: Git revision
                 self.git_revision
                     .update_and(info.git_revision, |git_revision| {
-                        (self.on_telemetry)(format_influx_line(
+                        (self.on_telemetry)(format_prometheus_line(
                             format_args!(
-                                "{} value=\"{git_revision}\"",
-                                self.telemetry_name_git_revision
+                                "device_git_revision_info{{device=\"{}\",revision=\"{git_revision}\"}} 1",
+                                self.device_name
                             ),
                             None,
                         ));
@@ -112,21 +88,23 @@ where
                 // Send telemetry: boot reason
                 self.boot_reason
                     .update_and(info.boot_reason, |boot_reason| {
-                        (self.on_telemetry)(format_influx_line(
-                            format_args!(
-                                "{} value=\"{boot_reason}\"",
-                                self.telemetry_name_boot_reason
-                            ),
-                            None,
-                        ));
+                        emit_prometheus_state_set(boot_reason, |reason, active| {
+                            (self.on_telemetry)(format_prometheus_line(
+                                format_args!(
+                                    "device_boot_reason{{device=\"{}\",reason=\"{reason}\"}} {active}",
+                                    self.device_name
+                                ),
+                                None,
+                            ));
+                        });
                     });
 
                 // Send telemetry: uptime
-                (self.on_telemetry)(format_influx_line(
+                (self.on_telemetry)(format_prometheus_line(
                     format_args!(
-                        "{} value={}",
-                        self.telemetry_name_uptime,
-                        info.uptime.as_millis(),
+                        "device_uptime_seconds{{device=\"{}\"}} {}",
+                        self.device_name,
+                        info.uptime.as_secs_f64(),
                     ),
                     None,
                 ));
@@ -149,10 +127,10 @@ where
         };
 
         // Send telemetry: up
-        (self.on_telemetry)(format_influx_line(
+        (self.on_telemetry)(format_prometheus_line(
             format_args!(
-                "{} value={}",
-                self.telemetry_name_up,
+                "device_up{{device=\"{}\"}} {}",
+                self.device_name,
                 match new_severity {
                     Severity::Normal => 1,
                     _ => 0,
