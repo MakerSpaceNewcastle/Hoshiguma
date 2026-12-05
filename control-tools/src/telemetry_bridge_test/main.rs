@@ -34,7 +34,7 @@ async fn main() {
                 send_request(
                     &mut stream,
                     request::SendTelemetryDataPoint(FormattedTelemetryDataPoint(
-                        "some_data_point,with=lots,of=extra stuff=\"added\",number=42 1234567890"
+                        "some_data_point{with=\"lots\",of=\"extra\"} 42 1234567890000"
                             .try_into()
                             .unwrap(),
                     )),
