@@ -44,8 +44,6 @@ async fn communication_task(mut communicator: StateMachineCommunicator<'static>)
     let interlock_tx = INTERLOCK.sender();
     let interlock_action_tx = INTERLOCK_ACTION.sender();
 
-    let mut previous_states = MonitorStateMap::new();
-
     loop {
         match select3(
             communicator.receive_output(),
@@ -57,18 +55,15 @@ async fn communication_task(mut communicator: StateMachineCommunicator<'static>)
             Either3::First(OutputMessage::States(states)) => {
                 let now = crate::wall_time::now();
                 for (monitor, severity) in &states {
-                    if previous_states.get(monitor) != Some(severity) {
-                        emit_prometheus_state_set(*severity, |variant, active| {
-                            queue_telemetry_data_point(format_prometheus_line(
-                                format_args!(
-                                    "monitor_severity{{monitor=\"{monitor}\",severity=\"{variant}\"}} {active}"
-                                ),
-                                now,
-                            ));
-                        });
-                    }
+                    emit_prometheus_state_set(*severity, |variant, active| {
+                        queue_telemetry_data_point(format_prometheus_line(
+                            format_args!(
+                                "monitor_severity{{monitor=\"{monitor}\",severity=\"{variant}\"}} {active}"
+                            ),
+                            now,
+                        ));
+                    });
                 }
-                previous_states = states.clone();
 
                 monitor_states_tx.send(states);
             }
