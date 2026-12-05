@@ -5,7 +5,7 @@ use crate::{
 use embassy_rp::gpio::{Input, Level, Pull};
 use embassy_time::Duration;
 use hoshiguma_api::{Doors, Monitor, Severity};
-use hoshiguma_common::telemetry::format_influx_line;
+use hoshiguma_common::telemetry::{emit_prometheus_state_set, format_prometheus_line};
 
 #[embassy_executor::task]
 pub(crate) async fn task(r: DoorsDetectResources) {
@@ -33,9 +33,12 @@ pub(crate) async fn task(r: DoorsDetectResources) {
         )
         .await;
 
-        queue_telemetry_data_point(format_influx_line(
-            format_args!("doors value=\"{state}\""),
-            crate::wall_time::now(),
-        ));
+        let now = crate::wall_time::now();
+        emit_prometheus_state_set(state, |variant, active| {
+            queue_telemetry_data_point(format_prometheus_line(
+                format_args!("doors{{state=\"{variant}\"}} {active}"),
+                now,
+            ));
+        });
     }
 }

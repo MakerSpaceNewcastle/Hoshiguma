@@ -5,7 +5,7 @@ use embassy_executor::Spawner;
 use embassy_futures::select::{Either3, select3};
 use embassy_sync::{blocking_mutex::raw::CriticalSectionRawMutex, channel::Channel};
 use hoshiguma_api::{Interlock, InterlockAction, Monitor, Severity};
-use hoshiguma_common::telemetry::format_influx_line;
+use hoshiguma_common::telemetry::{emit_prometheus_state_set, format_prometheus_line};
 use hoshiguma_state_machines::{
     StateMachineRun,
     interlock::{
@@ -44,6 +44,8 @@ async fn communication_task(mut communicator: StateMachineCommunicator<'static>)
     let interlock_tx = INTERLOCK.sender();
     let interlock_action_tx = INTERLOCK_ACTION.sender();
 
+    let mut previous_states = MonitorStateMap::new();
+
     loop {
         match select3(
             communicator.receive_output(),
@@ -53,30 +55,44 @@ async fn communication_task(mut communicator: StateMachineCommunicator<'static>)
         .await
         {
             Either3::First(OutputMessage::States(states)) => {
+                let now = crate::wall_time::now();
                 for (monitor, severity) in &states {
-                    queue_telemetry_data_point(format_influx_line(
-                        format_args!("monitor,monitor={monitor} severity=\"{severity}\""),
-                        crate::wall_time::now(),
-                    ));
+                    if previous_states.get(monitor) != Some(severity) {
+                        emit_prometheus_state_set(*severity, |variant, active| {
+                            queue_telemetry_data_point(format_prometheus_line(
+                                format_args!(
+                                    "monitor_severity{{monitor=\"{monitor}\",severity=\"{variant}\"}} {active}"
+                                ),
+                                now,
+                            ));
+                        });
+                    }
                 }
+                previous_states = states.clone();
 
                 monitor_states_tx.send(states);
             }
             Either3::First(OutputMessage::Interlock(state)) => {
                 interlock_tx.send(state);
 
-                queue_telemetry_data_point(format_influx_line(
-                    format_args!("interlock value=\"{state}\""),
-                    crate::wall_time::now(),
-                ));
+                let now = crate::wall_time::now();
+                emit_prometheus_state_set(state, |variant, active| {
+                    queue_telemetry_data_point(format_prometheus_line(
+                        format_args!("interlock_state{{state=\"{variant}\"}} {active}"),
+                        now,
+                    ));
+                });
             }
             Either3::First(OutputMessage::Action(action)) => {
                 interlock_action_tx.send(action);
 
-                queue_telemetry_data_point(format_influx_line(
-                    format_args!("interlock_action value=\"{action}\""),
-                    crate::wall_time::now(),
-                ));
+                let now = crate::wall_time::now();
+                emit_prometheus_state_set(action, |variant, active| {
+                    queue_telemetry_data_point(format_prometheus_line(
+                        format_args!("interlock_action{{action=\"{variant}\"}} {active}"),
+                        now,
+                    ));
+                });
             }
             Either3::Second((monitor, severity)) => {
                 communicator

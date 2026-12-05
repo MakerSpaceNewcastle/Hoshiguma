@@ -5,7 +5,7 @@ use crate::{
 use embassy_rp::gpio::{Input, Level, Pull};
 use embassy_time::Duration;
 use hoshiguma_api::AirAssistDemand;
-use hoshiguma_common::telemetry::format_influx_line;
+use hoshiguma_common::telemetry::{emit_prometheus_state_set, format_prometheus_line};
 
 crate::variable_watch!(air_assist_demand, AirAssistDemand, 1);
 
@@ -28,10 +28,13 @@ pub(crate) async fn task(r: AirAssistDemandDetectResources) {
             Level::High => AirAssistDemand::Demand,
         };
 
-        queue_telemetry_data_point(format_influx_line(
-            format_args!("air_assist_demand value=\"{state}\""),
-            crate::wall_time::now(),
-        ));
+        let now = crate::wall_time::now();
+        emit_prometheus_state_set(state, |variant, active| {
+            queue_telemetry_data_point(format_prometheus_line(
+                format_args!("air_assist_demand{{state=\"{variant}\"}} {active}"),
+                now,
+            ));
+        });
 
         tx.send(state);
     }

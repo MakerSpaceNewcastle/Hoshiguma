@@ -14,13 +14,13 @@ use hoshiguma_api::{
         FormattedTelemetryDataPoint, TELEMETRY_DATA_POINT_MAX_LEN, request, response,
     },
 };
-use hoshiguma_common::{network::send_request, telemetry::FormatInfluxResult};
+use hoshiguma_common::{network::send_request, telemetry::FormatPrometheusResult};
 
-static TELEMETRY_TX: Channel<CriticalSectionRawMutex, FormattedTelemetryDataPoint, 64> =
+static TELEMETRY_TX: Channel<CriticalSectionRawMutex, FormattedTelemetryDataPoint, 128> =
     Channel::new();
 
 pub(crate) fn queue_telemetry_data_point(
-    data_point: FormatInfluxResult<TELEMETRY_DATA_POINT_MAX_LEN>,
+    data_point: FormatPrometheusResult<TELEMETRY_DATA_POINT_MAX_LEN>,
 ) {
     if let Ok(data_point) = data_point {
         if let Err(e) = TELEMETRY_TX.try_send(FormattedTelemetryDataPoint(data_point)) {
