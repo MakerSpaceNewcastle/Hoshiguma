@@ -2,16 +2,18 @@ use crate::{DesiredMachinePower, Interlock, MachineRun, Severity};
 use defmt::Format;
 use heapless::{String, Vec};
 use serde::{Deserialize, Serialize};
-use strum::Display;
+use strum::{Display, EnumIter};
 
-#[derive(Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display)]
+#[derive(Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter)]
+#[strum(serialize_all = "snake_case")]
 pub enum AccessControlRawInput {
     Idle,
     Denied,
     Granted,
 }
 
-#[derive(Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display)]
+#[derive(Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter)]
+#[strum(serialize_all = "snake_case")]
 pub enum AccessControlState {
     Denied,
     Granted,
