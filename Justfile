@@ -25,6 +25,13 @@ check: check-nix-fmt check-md check-typos
     @just run-sub firmware/rear-sensor-board check
     @just run-sub firmware/telemetry-bridge check
 
+build:
+    @just run-sub firmware/cooler build
+    @just run-sub firmware/hmi build
+    @just run-sub firmware/orchestrator build
+    @just run-sub firmware/rear-sensor-board build
+    @just run-sub firmware/telemetry-bridge build
+
 check-nix-fmt:
     alejandra -q -c .
 
