@@ -1,10 +1,8 @@
 //! Produces data points for the telemetry module itself.
 //!
-//! Sent on boot:
+//! Sent at a 1 minute interval:
 //! - firmware Git revision
 //! - boot reason
-//!
-//! Sent at a 1 minute interval:
 //! - uptime
 //! - wall time
 //! - data points inserted into buffer
@@ -15,9 +13,9 @@
 use crate::telemetry_tx::TELEMETRY_TX;
 use core::sync::atomic::Ordering;
 use defmt::warn;
-use embassy_time::{Instant, Timer};
+use embassy_time::{Duration, Instant, Ticker};
 use hoshiguma_api::telemetry_bridge::FormattedTelemetryDataPoint;
-use hoshiguma_common::telemetry::format_influx_line;
+use hoshiguma_common::telemetry::{emit_prometheus_state_set, format_prometheus_line};
 use portable_atomic::AtomicUsize;
 
 pub(crate) static DATA_POINTS_ACCEPTED: AtomicUsize = AtomicUsize::new(0);
@@ -43,75 +41,74 @@ pub(crate) async fn task() {
         };
     }
 
-    // Send data points that only change on boot
-    {
-        publish_datapoint!(format_influx_line(
+    let mut tick = Ticker::every(Duration::from_secs(60));
+
+    loop {
+        publish_datapoint!(format_prometheus_line(
             format_args!(
-                "telemetry_module_git_revision value=\"{}\"",
+                "device_git_revision_info{{device=\"telemetry_bridge\",revision=\"{}\"}} 1",
                 git_version::git_version!()
             ),
             None,
         ));
 
-        publish_datapoint!(format_influx_line(
+        emit_prometheus_state_set(crate::boot_reason(), |reason, active| {
+            publish_datapoint!(format_prometheus_line(
+                format_args!(
+                    "device_boot_reason{{device=\"telemetry_bridge\",reason=\"{reason}\"}} {active}"
+                ),
+                None,
+            ));
+        });
+
+        publish_datapoint!(format_prometheus_line(
             format_args!(
-                "telemetry_module_boot_reason value=\"{}\"",
-                crate::boot_reason()
+                "device_uptime_seconds{{device=\"telemetry_bridge\"}} {}",
+                (Instant::now().as_millis() as f64) / 1000.0
             ),
             None,
         ));
-    }
 
-    loop {
-        publish_datapoint!(format_influx_line(
+        publish_datapoint!(format_prometheus_line(
             format_args!(
-                "telemetry_module_uptime value={}",
-                Instant::now().as_millis()
-            ),
-            None,
-        ));
-
-        publish_datapoint!(format_influx_line(
-            format_args!(
-                "telemetry_module_time value={}",
+                "device_wall_time_seconds{{device=\"telemetry_bridge\"}} {}",
                 crate::wall_time::now().unwrap_or_default().timestamp()
             ),
             None,
         ));
 
-        publish_datapoint!(format_influx_line(
+        publish_datapoint!(format_prometheus_line(
             format_args!(
-                "telemetry_module_data_points,state=accepted count={}",
+                "telemetry_bridge_data_points_total{{state=\"accepted\"}} {}",
                 DATA_POINTS_ACCEPTED.load(Ordering::Relaxed)
             ),
             None
         ));
 
-        publish_datapoint!(format_influx_line(
+        publish_datapoint!(format_prometheus_line(
             format_args!(
-                "telemetry_module_data_points,state=discarded count={}",
+                "telemetry_bridge_data_points_total{{state=\"discarded\"}} {}",
                 DATA_POINTS_DISCARDED.load(Ordering::Relaxed),
             ),
             None
         ));
 
-        publish_datapoint!(format_influx_line(
+        publish_datapoint!(format_prometheus_line(
             format_args!(
-                "telemetry_module_data_submissions,result=success count={}",
+                "telemetry_bridge_data_submissions_total{{result=\"success\"}} {}",
                 TELEGRAF_SUBMIT_SUCCESS.load(Ordering::Relaxed),
             ),
             None
         ));
 
-        publish_datapoint!(format_influx_line(
+        publish_datapoint!(format_prometheus_line(
             format_args!(
-                "telemetry_module_data_submissions,result=fail count={}",
+                "telemetry_bridge_data_submissions_total{{result=\"fail\"}} {}",
                 TELEGRAF_SUBMIT_FAIL.load(Ordering::Relaxed),
             ),
             None
         ));
 
-        // Send data points (approximately) every minute
-        Timer::after_secs(60).await;
+        tick.next().await;
     }
 }

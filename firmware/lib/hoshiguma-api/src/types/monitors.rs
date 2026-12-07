@@ -14,6 +14,7 @@ use strum::{Display, EnumCount, EnumIter, EnumString};
     Serialize,
     Deserialize,
     Display,
+    EnumIter,
     EnumString,
 )]
 #[strum(serialize_all = "snake_case")]

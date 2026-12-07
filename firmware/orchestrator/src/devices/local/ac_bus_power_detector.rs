@@ -5,7 +5,7 @@ use crate::{
 use embassy_rp::gpio::{Input, Level, Pull};
 use embassy_time::{Duration, Timer};
 use hoshiguma_api::{AcBusPower, Monitor, Severity};
-use hoshiguma_common::telemetry::format_influx_line;
+use hoshiguma_common::telemetry::{emit_prometheus_state_set, format_prometheus_line};
 
 crate::variable_watch!(ac_bus_power, AcBusPower, 4);
 
@@ -37,10 +37,13 @@ pub(crate) async fn task(r: AcBusPowerDetectResources) {
         )
         .await;
 
-        queue_telemetry_data_point(format_influx_line(
-            format_args!("ac_bus_power value=\"{state}\""),
-            crate::wall_time::now(),
-        ));
+        let now = crate::wall_time::now();
+        emit_prometheus_state_set(state, |variant, active| {
+            queue_telemetry_data_point(format_prometheus_line(
+                format_args!("ac_bus_power{{state=\"{variant}\"}} {active}"),
+                now,
+            ));
+        });
 
         if state == AcBusPower::On {
             // Wait a while before sending state, allows 24V bus to stabalise and

@@ -12,7 +12,7 @@ use hoshiguma_api::{
     API_PORT, AirflowSensorMeasurement, COOLER_IP_ADDRESS, REAR_SENSOR_BOARD_IP_ADDRESS,
     cooler::CoolantRate,
 };
-use hoshiguma_common::{network::send_request, telemetry::format_influx_line};
+use hoshiguma_common::{network::send_request, telemetry::format_prometheus_line};
 
 crate::variable_watch!(coolant_flow_rate, CoolantRate, 1);
 crate::variable_watch!(coolant_return_rate, CoolantRate, 1);
@@ -50,13 +50,20 @@ pub(crate) async fn task(stack: Stack<'static>) {
                     let rate = state.into_rate(COOLANT_FLOW_PULSES_PER_LITRE);
                     COOLANT_FLOW_RATE.sender().send(rate);
 
-                    queue_telemetry_data_point(format_influx_line(
+                    let now = crate::wall_time::now();
+                    queue_telemetry_data_point(format_prometheus_line(
                         format_args!(
-                            "coolant_flow_rate value={},raw_pulses={}",
-                            rate.into_inner(),
+                            "coolant_rate_litres_per_minute{{direction=\"flow\"}} {}",
+                            rate.into_inner()
+                        ),
+                        now,
+                    ));
+                    queue_telemetry_data_point(format_prometheus_line(
+                        format_args!(
+                            "coolant_rate_raw_pulses{{direction=\"flow\"}} {}",
                             state.pulses()
                         ),
-                        crate::wall_time::now(),
+                        now,
                     ));
                 }
 
@@ -74,13 +81,20 @@ pub(crate) async fn task(stack: Stack<'static>) {
                     let rate = state.into_rate(COOLANT_RETURN_PULSES_PER_LITRE);
                     COOLANT_RETURN_RATE.sender().send(rate);
 
-                    queue_telemetry_data_point(format_influx_line(
+                    let now = crate::wall_time::now();
+                    queue_telemetry_data_point(format_prometheus_line(
                         format_args!(
-                            "coolant_return_rate value={},raw_pulses={}",
-                            rate.into_inner(),
+                            "coolant_rate_litres_per_minute{{direction=\"return\"}} {}",
+                            rate.into_inner()
+                        ),
+                        now,
+                    ));
+                    queue_telemetry_data_point(format_prometheus_line(
+                        format_args!(
+                            "coolant_raw_pulses{{direction=\"return\"}} {}",
                             state.pulses()
                         ),
-                        crate::wall_time::now(),
+                        now,
                     ));
                 }
 
@@ -98,12 +112,20 @@ pub(crate) async fn task(stack: Stack<'static>) {
                     EXTRACTION_AIRFLOW.sender().send(state);
 
                     if let Ok(state) = state {
-                        queue_telemetry_data_point(format_influx_line(
+                        let now = crate::wall_time::now();
+                        queue_telemetry_data_point(format_prometheus_line(
                             format_args!(
-                                "extraction_airflow_suction value={},temperature={}",
-                                state.differential_pressure, state.temperature,
+                                "extraction_airflow_suction_pascals {}",
+                                state.differential_pressure
                             ),
-                            crate::wall_time::now(),
+                            now,
+                        ));
+                        queue_telemetry_data_point(format_prometheus_line(
+                            format_args!(
+                                "extraction_airflow_temperature_celsius {}",
+                                state.temperature
+                            ),
+                            now,
                         ));
                     }
                 }
