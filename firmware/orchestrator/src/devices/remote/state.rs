@@ -11,7 +11,9 @@ use embassy_net::Stack;
 use embassy_time::{Duration, Instant, Ticker};
 use hoshiguma_api::{COOLER_IP_ADDRESS, REAR_SENSOR_BOARD_IP_ADDRESS};
 use hoshiguma_common::{
-    changed::Changed, remote_state_reconciler::RemoteStateReconciler, telemetry::format_influx_line,
+    changed::Changed,
+    remote_state_reconciler::RemoteStateReconciler,
+    telemetry::{emit_prometheus_state_set, format_prometheus_line},
 };
 
 #[embassy_executor::task]
@@ -63,28 +65,37 @@ pub(crate) async fn task(stack: Stack<'static>) {
                 if let Ok(Some(response)) = cooler_pump.reconcile().await
                     && let Ok(state) = response.0
                 {
-                    queue_telemetry_data_point(format_influx_line(
-                        format_args!("coolant_pump value=\"{state}\""),
-                        crate::wall_time::now(),
-                    ));
+                    let now = crate::wall_time::now();
+                    emit_prometheus_state_set(state, |variant, active| {
+                        queue_telemetry_data_point(format_prometheus_line(
+                            format_args!("coolant_pump{{state=\"{variant}\"}} {active}"),
+                            now,
+                        ));
+                    });
                 }
 
                 if let Ok(Some(response)) = cooler_radiator_fan.reconcile().await
                     && let Ok(state) = response.0
                 {
-                    queue_telemetry_data_point(format_influx_line(
-                        format_args!("radiator_fan value=\"{state}\""),
-                        crate::wall_time::now(),
-                    ));
+                    let now = crate::wall_time::now();
+                    emit_prometheus_state_set(state, |variant, active| {
+                        queue_telemetry_data_point(format_prometheus_line(
+                            format_args!("radiator_fan{{state=\"{variant}\"}} {active}"),
+                            now,
+                        ));
+                    });
                 }
 
                 if let Ok(Some(response)) = cooler_compressor.reconcile().await
                     && let Ok(state) = response.0
                 {
-                    queue_telemetry_data_point(format_influx_line(
-                        format_args!("compressor value=\"{state}\""),
-                        crate::wall_time::now(),
-                    ));
+                    let now = crate::wall_time::now();
+                    emit_prometheus_state_set(state, |variant, active| {
+                        queue_telemetry_data_point(format_prometheus_line(
+                            format_args!("compressor{{state=\"{variant}\"}} {active}"),
+                            now,
+                        ));
+                    });
                 }
 
                 let _ = status_light.reconcile().await;

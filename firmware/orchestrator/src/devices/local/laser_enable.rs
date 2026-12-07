@@ -4,7 +4,7 @@ use crate::{
 };
 use embassy_rp::gpio::{Level, Output};
 use hoshiguma_api::{InterlockAction, LaserEnable};
-use hoshiguma_common::telemetry::format_influx_line;
+use hoshiguma_common::telemetry::{emit_prometheus_state_set, format_prometheus_line};
 
 pub(crate) struct LaserEnableOutput {
     relay: Output<'static>,
@@ -48,10 +48,13 @@ pub(crate) async fn task(r: LaserEnableResources) {
             _ => LaserEnable::Inhibit,
         };
 
-        queue_telemetry_data_point(format_influx_line(
-            format_args!("laser_enable value=\"{setting}\""),
-            crate::wall_time::now(),
-        ));
+        let now = crate::wall_time::now();
+        emit_prometheus_state_set(setting, |variant, active| {
+            queue_telemetry_data_point(format_prometheus_line(
+                format_args!("laser_enable{{state=\"{variant}\"}} {active}"),
+                now,
+            ));
+        });
 
         output.set(setting);
     }

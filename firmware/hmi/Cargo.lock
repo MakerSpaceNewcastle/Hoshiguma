@@ -1054,6 +1054,7 @@ dependencies = [
  "heapless 0.9.2",
  "hoshiguma-api",
  "serde",
+ "strum 0.28.0",
 ]
 
 [[package]]

@@ -1,9 +1,9 @@
 use defmt::Format;
 use serde::{Deserialize, Serialize};
-use strum::{Display, EnumString};
+use strum::{Display, EnumIter, EnumString};
 
 #[derive(
-    Debug, Format, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum Interlock {
@@ -18,7 +18,7 @@ pub enum Interlock {
 }
 
 #[derive(
-    Debug, Format, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum InterlockAction {
@@ -28,7 +28,7 @@ pub enum InterlockAction {
 }
 
 #[derive(
-    Debug, Format, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Copy, Clone, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum DesiredMachinePower {
@@ -37,7 +37,7 @@ pub enum DesiredMachinePower {
 }
 
 #[derive(
-    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum CoolingEnable {
@@ -46,7 +46,7 @@ pub enum CoolingEnable {
 }
 
 #[derive(
-    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum CoolingDemand {
@@ -55,7 +55,7 @@ pub enum CoolingDemand {
 }
 
 #[derive(
-    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum AirAssistDemand {
@@ -64,7 +64,7 @@ pub enum AirAssistDemand {
 }
 
 #[derive(
-    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum AirAssistPump {
@@ -73,7 +73,7 @@ pub enum AirAssistPump {
 }
 
 #[derive(
-    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum FumeExtractionMode {
@@ -82,7 +82,7 @@ pub enum FumeExtractionMode {
 }
 
 #[derive(
-    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum FumeExtractionFan {
@@ -91,7 +91,7 @@ pub enum FumeExtractionFan {
 }
 
 #[derive(
-    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum LaserEnable {
@@ -100,7 +100,7 @@ pub enum LaserEnable {
 }
 
 #[derive(
-    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum MachineEnable {
@@ -109,7 +109,7 @@ pub enum MachineEnable {
 }
 
 #[derive(
-    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum Doors {
@@ -118,7 +118,7 @@ pub enum Doors {
 }
 
 #[derive(
-    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum AcBusPower {
@@ -127,7 +127,7 @@ pub enum AcBusPower {
 }
 
 #[derive(
-    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumString,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Display, EnumIter, EnumString,
 )]
 #[strum(serialize_all = "snake_case")]
 pub enum MachineRun {

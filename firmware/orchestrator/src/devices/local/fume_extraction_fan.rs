@@ -4,7 +4,7 @@ use crate::{
 };
 use embassy_rp::gpio::{Level, Output};
 use hoshiguma_api::FumeExtractionFan;
-use hoshiguma_common::telemetry::format_influx_line;
+use hoshiguma_common::telemetry::{emit_prometheus_state_set, format_prometheus_line};
 
 #[embassy_executor::task]
 pub(crate) async fn task(r: FumeExtractionFanResources) {
@@ -17,10 +17,13 @@ pub(crate) async fn task(r: FumeExtractionFanResources) {
     loop {
         let setting = rx.changed().await;
 
-        queue_telemetry_data_point(format_influx_line(
-            format_args!("fume_extraction_fan value=\"{setting}\""),
-            crate::wall_time::now(),
-        ));
+        let now = crate::wall_time::now();
+        emit_prometheus_state_set(setting, |variant, active| {
+            queue_telemetry_data_point(format_prometheus_line(
+                format_args!("fume_extraction_fan{{state=\"{variant}\"}} {active}"),
+                now,
+            ));
+        });
 
         let level = match setting {
             FumeExtractionFan::Idle => Level::Low,

@@ -3,23 +3,29 @@ use defmt::Format;
 use getset::Getters;
 use nutype::nutype;
 use serde::{Deserialize, Serialize};
-use strum::{Display, EnumString};
+use strum::{Display, EnumIter, EnumString};
 
-#[derive(Debug, Format, Clone, Copy, PartialEq, Serialize, Deserialize, Display, EnumString)]
+#[derive(
+    Debug, Format, Clone, Copy, PartialEq, Serialize, Deserialize, Display, EnumIter, EnumString,
+)]
 #[strum(serialize_all = "snake_case")]
 pub enum CoolantPumpState {
     Idle,
     Run,
 }
 
-#[derive(Debug, Format, Clone, Copy, PartialEq, Serialize, Deserialize, Display, EnumString)]
+#[derive(
+    Debug, Format, Clone, Copy, PartialEq, Serialize, Deserialize, Display, EnumIter, EnumString,
+)]
 #[strum(serialize_all = "snake_case")]
 pub enum CompressorState {
     Idle,
     Run,
 }
 
-#[derive(Debug, Format, Clone, Copy, PartialEq, Serialize, Deserialize, Display, EnumString)]
+#[derive(
+    Debug, Format, Clone, Copy, PartialEq, Serialize, Deserialize, Display, EnumIter, EnumString,
+)]
 #[strum(serialize_all = "snake_case")]
 pub enum RadiatorFanState {
     Idle,

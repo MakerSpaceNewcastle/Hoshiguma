@@ -6,17 +6,7 @@ use strum::{EnumCount, EnumIter};
 pub type TemperatureReading = Result<f32, ()>;
 
 #[derive(
-    Debug,
-    Format,
-    Clone,
-    Copy,
-    PartialEq,
-    Eq,
-    Serialize,
-    Deserialize,
-    strum::Display,
-    EnumIter,
-    EnumCount,
+    Debug, Format, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, EnumIter, EnumCount,
 )]
 pub enum TemperatureSensor {
     OrchastratorPcb,
@@ -25,6 +15,17 @@ pub enum TemperatureSensor {
     CoolantReservoir,
 
     UnknownOnewire(OnewireAddress),
+}
+
+impl core::fmt::Display for TemperatureSensor {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::OrchastratorPcb => f.write_str("orchastrator_pcb"),
+            Self::CoolerPcb => f.write_str("cooler_pcb"),
+            Self::CoolantReservoir => f.write_str("coolant_reservoir"),
+            Self::UnknownOnewire(addr) => write!(f, "unknown_onewire_{addr:x}"),
+        }
+    }
 }
 
 #[derive(Debug, Format, Clone, Copy, PartialEq, Serialize, Deserialize)]

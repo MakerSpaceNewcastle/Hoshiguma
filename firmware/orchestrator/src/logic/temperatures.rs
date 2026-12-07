@@ -6,7 +6,7 @@ use embassy_executor::Spawner;
 use embassy_futures::select::{Either, select};
 use embassy_sync::pubsub::WaitResult;
 use hoshiguma_api::Monitor;
-use hoshiguma_common::telemetry::format_influx_line;
+use hoshiguma_common::telemetry::format_prometheus_line;
 use hoshiguma_state_machines::{
     StateMachineRun,
     temperatures::{
@@ -59,8 +59,8 @@ async fn communication_task(mut communicator: StateMachineCommunicator<'static>)
                 // Submit sensor telemetry
                 let sensor = reading.sensor;
                 if let Ok(reading) = reading.reading {
-                    queue_telemetry_data_point(format_influx_line(
-                        format_args!("temperature,sensor={sensor} value={reading}"),
+                    queue_telemetry_data_point(format_prometheus_line(
+                        format_args!("temperature_celsius{{sensor=\"{sensor}\"}} {reading}"),
                         crate::wall_time::now(),
                     ));
                 }

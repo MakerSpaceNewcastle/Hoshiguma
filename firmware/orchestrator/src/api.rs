@@ -5,7 +5,10 @@ use hoshiguma_api::{
     Message,
     hmi::{AccessControlRawInput, AccessControlState, from_hmi},
 };
-use hoshiguma_common::{network::message_handler_loop, telemetry::format_influx_line};
+use hoshiguma_common::{
+    network::message_handler_loop,
+    telemetry::{emit_prometheus_state_set, format_prometheus_line},
+};
 
 crate::variable_watch!(access_control_raw_input, AccessControlRawInput, 2);
 crate::variable_watch!(access_control_state, AccessControlState, 1);
@@ -21,10 +24,13 @@ pub(super) async fn task(stack: Stack<'static>) {
         {
             ACCESS_CONTROL_RAW_INPUT.sender().send(state.0);
 
-            queue_telemetry_data_point(format_influx_line(
-                format_args!("access_control_raw_input value=\"{}\"", state.0),
-                crate::wall_time::now(),
-            ));
+            let now = crate::wall_time::now();
+            emit_prometheus_state_set(state.0, |variant, active| {
+                queue_telemetry_data_point(format_prometheus_line(
+                    format_args!("access_control_raw_input{{state=\"{variant}\"}} {active}"),
+                    now,
+                ));
+            });
 
             Message::new(&from_hmi::response::AckAccessControlInputChanged(state.0)).ok()
         } else if let Ok(state) =
@@ -32,10 +38,13 @@ pub(super) async fn task(stack: Stack<'static>) {
         {
             ACCESS_CONTROL_STATE.sender().send(state.0);
 
-            queue_telemetry_data_point(format_influx_line(
-                format_args!("access_control_state value=\"{}\"", state.0),
-                crate::wall_time::now(),
-            ));
+            let now = crate::wall_time::now();
+            emit_prometheus_state_set(state.0, |variant, active| {
+                queue_telemetry_data_point(format_prometheus_line(
+                    format_args!("access_control_state{{state=\"{variant}\"}} {active}"),
+                    now,
+                ));
+            });
 
             Message::new(&from_hmi::response::AckAccessControlStateChanged(state.0)).ok()
         } else if message
@@ -43,9 +52,9 @@ pub(super) async fn task(stack: Stack<'static>) {
             .is_ok()
         {
             if let Some(time) = crate::wall_time::now() {
-                queue_telemetry_data_point(format_influx_line(
-                    format_args!("last_panel_interaction_time value={}", time.timestamp()),
-                    crate::wall_time::now(),
+                queue_telemetry_data_point(format_prometheus_line(
+                    format_args!("last_panel_interaction_time_seconds {}", time.timestamp()),
+                    Some(time),
                 ));
             }
 
